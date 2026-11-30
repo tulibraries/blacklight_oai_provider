@@ -89,7 +89,6 @@ RSpec/BeforeAfterAll:
 RSpec/ClassCheck:
   Exclude:
     - 'spec/controllers/catalog_controller_spec.rb'
-    - 'spec/features/html_rendering_spec.rb'
 
 # Offense count: 21
 # Configuration parameters: Prefixes, AllowedPatterns.
@@ -138,14 +137,6 @@ RSpec/LeadingSubject:
 RSpec/MatchArray:
   Exclude:
     - 'spec/requests/get_record_spec.rb'
-
-# Offense count: 1
-# This cop supports safe autocorrection (--autocorrect).
-# Configuration parameters: EnforcedStyle.
-# SupportedStyles: hash, symbol
-RSpec/MetadataStyle:
-  Exclude:
-    - 'spec/features/html_rendering_spec.rb'
 
 # Offense count: 17
 # Configuration parameters: Max.
