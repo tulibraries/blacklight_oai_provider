@@ -9,7 +9,7 @@ RSpec.describe BlacklightOaiProvider::SolrDocumentWrapper do
   let(:blacklight_config) { Blacklight::Configuration.new }
 
   before do
-    allow(controller).to receive_messages(params: {}, blacklight_config: blacklight_config)
+    allow(controller).to receive_messages(params: {}, blacklight_config: blacklight_config, action_name: 'oai')
   end
 
   describe '#initialize' do
@@ -35,7 +35,11 @@ RSpec.describe BlacklightOaiProvider::SolrDocumentWrapper do
   shared_context "timestamp_searches" do
     let(:expected_timestamp) { '2014-02-03 18:42:53.056000000 +0000' }
     let(:repository) { instance_double(Blacklight::Solr::Repository) }
-    let(:search_builder) { instance_double(Blacklight::SearchBuilder) }
+    let(:search_builder) do
+      instance_double(Blacklight::SearchBuilder).tap do |builder|
+        allow(builder).to receive(:with).with(instance_of(Blacklight::SearchState)).and_return(builder)
+      end
+    end
     let(:search_service) { instance_double(Blacklight::SearchService) }
     let(:documents) { [SolrDocument.new('timestamp' => expected_timestamp)] }
     let(:response) { OpenStruct.new(documents: documents, total: documents.length) }
@@ -43,7 +47,7 @@ RSpec.describe BlacklightOaiProvider::SolrDocumentWrapper do
     before do
       allow(controller).to receive(:search_service).and_return(search_service)
       allow(search_service).to receive_messages(repository: repository, search_builder: search_builder)
-      allow(repository).to receive(:search).with(search_builder).and_return(response)
+      allow(repository).to receive(:search).with(params: search_builder).and_return(response)
     end
   end
 
@@ -102,8 +106,8 @@ RSpec.describe BlacklightOaiProvider::SolrDocumentWrapper do
 
       before do
         allow(search_builder).to receive_messages(merge: search_builder, query: query)
-        allow(repository).to receive(:search).with(query).and_return(response)
-        allow(repository).to receive(:search).with(hash_including(start: 0)).and_return(next_response)
+        allow(repository).to receive(:search).with(params: query).and_return(response)
+        allow(repository).to receive(:search).with(params: hash_including(start: 0)).and_return(next_response)
       end
 
       it 'returns a limited list of all records' do
@@ -118,7 +122,7 @@ RSpec.describe BlacklightOaiProvider::SolrDocumentWrapper do
 
       before do
         allow(search_builder).to receive(:query).and_return(query)
-        allow(repository).to receive(:search).with(query).and_return(response)
+        allow(repository).to receive(:search).with(params: query).and_return(response)
         allow(search_builder).to receive(:where).with(id: selector).and_return(search_builder)
       end
 

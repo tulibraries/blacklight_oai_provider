@@ -2,6 +2,8 @@
 port: 8983
 verbose: true
 managed: true
+env:
+  SOLR_MODULES: analysis-extras
 collection:
   dir: solr/conf/
   name: blacklight-core

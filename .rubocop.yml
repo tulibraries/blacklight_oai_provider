@@ -1,13 +1,18 @@
-require: rubocop-rspec
+plugins:
+  - rubocop-rails
+  - rubocop-rspec
 
 inherit_from:
   - .rubocop_todo.yml
 
 AllCops:
   DisplayCopNames: true
-  TargetRubyVersion: 2.2
+  TargetRubyVersion: 2.7
+  NewCops: enable
   Exclude:
   - "blacklight_oai_provider.gemspec"
+  - '.internal_test_app/**/*'
+  - 'vendor/**/*'
 
 Rails:
   Enabled: true
@@ -17,7 +22,7 @@ Metrics/BlockLength:
     - 'spec/**/*'
     - "lib/railties/blacklight_oai_provider.rake"
 
-Metrics/LineLength:
+Layout/LineLength:
   Max: 200
 
 Style/StringLiterals:

@@ -23,15 +23,24 @@ module BlacklightOaiProvider
       @controller.search_service
     end
 
+    # Blacklight 9's default processor chain reads search_state.controller.action_name.
+    # Without an explicit search state, the builder falls back to one whose "controller"
+    # is the SearchService, which has no action_name.
+    def search_builder
+      search_service.search_builder.with(
+        Blacklight::SearchState.new({}, @controller.blacklight_config, @controller)
+      )
+    end
+
     def earliest
-      builder = search_service.search_builder.merge(fl: solr_timestamp, sort: "#{solr_timestamp} asc", rows: 1)
-      response = search_service.repository.search(builder)
+      builder = search_builder.merge(fl: solr_timestamp, sort: "#{solr_timestamp} asc", rows: 1)
+      response = search_service.repository.search(params: builder)
       timestamp_presence(response.documents.first)
     end
 
     def latest
-      builder = search_service.search_builder.merge(fl: solr_timestamp, sort: "#{solr_timestamp} desc", rows: 1)
-      response = search_service.repository.search(builder)
+      builder = search_builder.merge(fl: solr_timestamp, sort: "#{solr_timestamp} desc", rows: 1)
+      response = search_service.repository.search(params: builder)
       timestamp_presence(response.documents.first)
     end
 
@@ -39,7 +48,7 @@ module BlacklightOaiProvider
       return next_set(options[:resumption_token]) if options[:resumption_token]
 
       if selector == :all
-        response = search_service.repository.search(conditions(options))
+        response = search_service.repository.search(params: conditions(options))
 
         if limit && response.total > limit
           return select_partial(BlacklightOaiProvider::ResumptionToken.new(options.merge(last: 0), nil, response.total))
@@ -47,13 +56,13 @@ module BlacklightOaiProvider
         response.documents
       else
         # search_service.fetch(selector).first.documents.first
-        query = search_service.search_builder.where(id: selector).query
-        search_service.repository.search(query).documents.first
+        query = search_builder.where(id: selector).query
+        search_service.repository.search(params: query).documents.first
       end
     end
 
     def select_partial(token)
-      records = search_service.repository.search(token_conditions(token)).documents
+      records = search_service.repository.search(params: token_conditions(token)).documents
 
       raise ::OAI::ResumptionTokenException unless records
 
@@ -68,7 +77,7 @@ module BlacklightOaiProvider
     end
 
     def conditions(constraints) # conditions/query derived from options
-      query = search_service.search_builder.merge(sort: "#{solr_timestamp} asc", rows: limit).query
+      query = search_builder.merge(sort: "#{solr_timestamp} asc", rows: limit).query
 
       if constraints[:from].present? || constraints[:until].present?
         from_val = solr_date(constraints[:from])

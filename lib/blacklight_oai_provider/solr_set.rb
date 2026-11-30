@@ -5,6 +5,15 @@ module BlacklightOaiProvider
         @controller.search_service
       end
 
+      # Blacklight 9's default processor chain reads search_state.controller.action_name.
+      # Without an explicit search state, the builder falls back to one whose "controller"
+      # is the SearchService, which has no action_name.
+      def search_builder
+        search_service.search_builder.with(
+          Blacklight::SearchState.new({}, @controller.blacklight_config, @controller)
+        )
+      end
+
       # Return an array of all sets, or nil if sets are not supported
       def all
         return if @fields.nil?
@@ -12,8 +21,8 @@ module BlacklightOaiProvider
         params = { rows: 0, facet: true, 'facet.field' => solr_fields }
         solr_fields.each { |field| params["f.#{field}.facet.limit"] = -1 } # override any potential blacklight limits
 
-        builder = search_service.search_builder.merge(params)
-        response = search_service.repository.search(builder)
+        builder = search_builder.merge(params)
+        response = search_service.repository.search(params: builder)
 
         sets_from_facets(response.facet_fields) if response.facet_fields
       end
